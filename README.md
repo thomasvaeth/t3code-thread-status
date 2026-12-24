@@ -8,6 +8,10 @@
 
 See what needs your attention and open a thread with one click, even when the T3 Code window is closed.
 
+<p align="center">
+  <img src="./assets/thread-status-overview.png" width="580" alt="Thread Status in the macOS menu bar showing threads awaiting approval or input, completed work, active threads, and recent finishes" />
+</p>
+
 **Unofficial project.** T3 Tools, Inc. is not affiliated with, and does not maintain or endorse, this app.
 
 ## Get started
