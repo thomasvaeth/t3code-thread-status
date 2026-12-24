@@ -25,7 +25,7 @@ export async function watcher(t) {
   const connections = on(sockets, "connection");
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  const proc = spawn(".build/t3-status", [
+  const proc = spawn(".build/t3code-thread-status", [
     "--watch",
     "--json",
     "--port",

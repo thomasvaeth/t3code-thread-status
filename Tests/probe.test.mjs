@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { threads, expected } from "./fixtures.mjs";
 
-const binary = ".build/t3-status";
+const binary = ".build/t3code-thread-status";
 function offline(threads) {
   return spawnSync(binary, ["--snapshot", "--json"], {
     input: JSON.stringify({ threads }),

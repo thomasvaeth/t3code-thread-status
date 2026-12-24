@@ -39,7 +39,7 @@ const gt = (value) => (Array.isArray(value) ? value[0] : gt);
 const input = process.argv.includes("--stdin")
   ? JSON.parse(readFileSync(0, "utf8")).threads
   : examples;
-const result = spawnSync(".build/t3-status", ["--snapshot", "--json"], {
+const result = spawnSync(".build/t3code-thread-status", ["--snapshot", "--json"], {
   input: JSON.stringify({ threads: input }),
   encoding: "utf8",
   maxBuffer: 16 * 1024 * 1024,

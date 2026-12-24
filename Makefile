@@ -9,9 +9,9 @@ OVERLAY := .build/overlay.json
 endif
 
 .PHONY: build test compare format lint
-build: .build/t3-status
+build: .build/t3code-thread-status
 
-.build/t3-status: $(SWIFT_SOURCES) $(OVERLAY) Makefile
+.build/t3code-thread-status: $(SWIFT_SOURCES) $(OVERLAY) Makefile
 	@mkdir -p .build
 	xcrun swiftc $(FLAGS) $(SWIFT_SOURCES) -o $@
 

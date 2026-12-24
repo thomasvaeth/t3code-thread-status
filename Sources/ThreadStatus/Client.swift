@@ -8,7 +8,7 @@ enum ProbeError: Error, CustomStringConvertible {
   var description: String {
     switch self {
     case .usage:
-      "Usage: t3-status [--port 3773] [--watch] [--json] or t3-status --snapshot [--json]"
+      "Usage: t3code-thread-status [--port 3773] [--watch] [--json] or t3code-thread-status --snapshot [--json]"
     case .token: "Pipe a T3 Code read-only bearer token on stdin. See README.md."
     case .differentEnvironment:
       "The local T3 Code environment changed. Disconnect before switching environments."

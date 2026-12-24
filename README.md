@@ -49,11 +49,11 @@ When connected, the app renews a saved session before it expires, as long as you
 
 ## Command-line probe
 
-The repository also builds `t3-status`, a command-line version of the live counts. Run `make`, then issue a temporary read-only session and pipe it to the probe:
+The repository also builds `t3code-thread-status`, a command-line version of the live counts. Run `make`, then issue a temporary read-only session and pipe it to the probe:
 
 ```sh
 ~/.t3/bin/t3 auth session issue --scope orchestration:read --ttl 15m \
-  --label "Sidebar probe" --token-only | .build/t3-status --watch
+  --label "Sidebar probe" --token-only | .build/t3code-thread-status --watch
 ```
 
 It prints an initial snapshot and live changes. Press Control-C to stop. Omit `--watch` for one snapshot, add `--json` to include thread IDs and statuses, or pass `--port 12345` for a different local server port. You can also pipe an existing read-only token into the probe. The probe never stores tokens or renews sessions.
