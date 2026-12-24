@@ -70,8 +70,10 @@ private struct MenuButton<Content: View>: View {
 }
 
 private struct ThreadButton: View {
+  static let height: CGFloat = 44
+
   let row: Row
-  let detailed: Bool
+  let showsStatus: Bool
   let open: () -> Void
   @Environment(\.colorScheme) var scheme
 
@@ -83,27 +85,41 @@ private struct ThreadButton: View {
           .frame(width: 18)
         VStack(alignment: .leading, spacing: 2) {
           Text(row.title)
-          if detailed {
-            Text(row.project).font(.system(size: 11)).foregroundStyle(.secondary)
-          }
+          Text(row.project).font(.system(size: 11)).foregroundStyle(.secondary)
         }
-        .layoutPriority(1)
-        Spacer(minLength: 0)
-        if detailed {
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if showsStatus {
           Text(row.status.rawValue)
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(row.status.tint(scheme))
             .fixedSize()
-        } else {
-          Text(row.project).font(.system(size: 12)).foregroundStyle(.secondary)
-            .frame(minWidth: 55, maxWidth: 105, alignment: .trailing)
         }
       }
-      .lineLimit(1)
-      .frame(height: detailed ? 46 : 31)
+      .frame(height: Self.height)
     }
     .help("\(row.title) · \(row.project) · \(row.status.rawValue)")
     .accessibilityLabel("\(row.title), \(row.project), \(row.status.rawValue)")
+  }
+}
+
+private struct AboutIcon: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      row(.approval, width: 25)
+      row(.input, width: 19)
+      row(.done, width: 23)
+    }
+    .frame(width: 64, height: 64)
+    .background(.black, in: RoundedRectangle(cornerRadius: 16))
+  }
+
+  private func row(_ badge: Badge, width: CGFloat) -> some View {
+    HStack(spacing: 5) {
+      Circle().fill(badge.tint(.dark)).frame(width: 8, height: 8)
+      Capsule().fill(.white).frame(width: width, height: 4)
+    }
   }
 }
 
@@ -127,10 +143,9 @@ struct Panel: View {
       .applicationName: AppIdentity.name,
       .credits: credits,
     ]
-    let icon = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)
-    options[.applicationIcon] = icon?.withSymbolConfiguration(
-      NSImage.SymbolConfiguration(pointSize: 46, weight: .medium)
-        .applying(.init(paletteColors: [.white, .systemGreen])))
+    let renderer = ImageRenderer(content: AboutIcon())
+    renderer.scale = 2
+    options[.applicationIcon] = renderer.nsImage
     NSApp.activate()
     NSApp.orderFrontStandardAboutPanel(options: options)
   }
@@ -155,52 +170,52 @@ struct Panel: View {
   @Environment(\.colorScheme) private var scheme
 
   private var caughtUp: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: 10) {
-        Image(systemName: "checkmark.circle.fill")
-          .foregroundStyle(Badge.done.tint(scheme))
-          .font(.system(size: 16))
-          .frame(width: 18)
-          .accessibilityHidden(true)
-        Text("All caught up").font(.system(size: 14, weight: .semibold))
-      }
-      .padding(.horizontal, 9)
-      .frame(height: 44)
+    HStack(spacing: 10) {
+      Image(systemName: "checkmark.circle.fill")
+        .foregroundStyle(Badge.done.tint(scheme))
+        .font(.system(size: 16))
+        .frame(width: 18)
+        .accessibilityHidden(true)
+      Text("All caught up").font(.system(size: 14, weight: .semibold))
+    }
+    .padding(.horizontal, 9)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(height: 44)
+  }
 
-      if !model.overview.recent.isEmpty {
-        Text("Recently finished")
-          .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(.secondary)
-          .padding(.horizontal, 10)
-          .padding(.bottom, 4)
-        TimelineView(.everyMinute) { context in
-          VStack(spacing: 0) {
-            ForEach(model.overview.recent, id: \.row.id) { item in
-              MenuButton(action: { model.open(item.row) }) {
-                HStack(spacing: 10) {
-                  Image(systemName: "clock.arrow.circlepath")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 18)
-                    .accessibilityHidden(true)
-                  Text(item.row.title).lineLimit(1)
-                  Spacer(minLength: 0)
-                  Text(item.age(at: context.date))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                }
-                .frame(height: 29)
+  private var recent: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text("Recently finished")
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 4)
+      TimelineView(.everyMinute) { context in
+        VStack(spacing: 0) {
+          ForEach(model.overview.recent, id: \.row.id) { item in
+            MenuButton(action: { model.open(item.row) }) {
+              HStack(spacing: 10) {
+                Image(systemName: "clock.arrow.circlepath")
+                  .foregroundStyle(.secondary)
+                  .frame(width: 18)
+                  .accessibilityHidden(true)
+                Text(item.row.title).lineLimit(1)
+                Spacer(minLength: 0)
+                Text(item.age(at: context.date))
+                  .font(.system(size: 12))
+                  .foregroundStyle(.secondary)
+                  .fixedSize()
               }
-              .help("\(item.row.title) · \(item.row.project) · \(item.finishedAt.formatted())")
-              .accessibilityLabel(
-                "\(item.row.title), \(item.row.project), finished \(item.finishedAt.formatted())")
+              .frame(height: 29)
             }
+            .help("\(item.row.title) · \(item.row.project) · \(item.finishedAt.formatted())")
+            .accessibilityLabel(
+              "\(item.row.title), \(item.row.project), finished \(item.finishedAt.formatted())")
           }
         }
-        .padding(.bottom, 8)
       }
+      .padding(.bottom, 8)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   @ViewBuilder private var connection: some View {
@@ -244,7 +259,10 @@ struct Panel: View {
 
   private var threads: some View {
     let groups = model.overview.groups
-    let height = groups.reduce(0) { $0 + 38 + $1.rows.count * ($1.detailed ? 46 : 31) }
+    let height = groups.reduce(CGFloat.zero) { total, group in
+      total + 38 + CGFloat(group.rows.count) * ThreadButton.height
+    }
+    let maxHeight: CGFloat = model.overview.recent.isEmpty ? 440 : 350
     return ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
         ForEach(groups, id: \.label) { group in
@@ -255,7 +273,7 @@ struct Panel: View {
             .frame(height: 31)
           // A thread ID alone lets LazyVStack reuse the old badge across sections.
           ForEach(group.rows, id: \.self) { row in
-            ThreadButton(row: row, detailed: group.detailed) { model.open(row) }
+            ThreadButton(row: row, showsStatus: group.showsStatus) { model.open(row) }
           }
           if group.label != groups.last?.label {
             Divider().padding(.horizontal, 8).frame(height: 7, alignment: .bottom)
@@ -266,7 +284,7 @@ struct Panel: View {
       }
     }
     .scrollBounceBehavior(.basedOnSize)
-    .frame(height: CGFloat(min(440, height)))
+    .frame(height: min(maxHeight, height))
   }
 
   var body: some View {
@@ -290,6 +308,13 @@ struct Panel: View {
         connection
       } else {
         threads
+      }
+      if model.phase == .online, !model.overview.recent.isEmpty {
+        if !model.overview.groups.isEmpty {
+          Divider().padding(.horizontal, 8)
+            .padding(.bottom, 8)
+        }
+        recent
       }
 
       Divider().padding(.horizontal, 8)

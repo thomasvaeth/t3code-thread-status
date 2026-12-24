@@ -38,13 +38,18 @@ enum MenuTests {
       normal.counters == [
         Counter(badge: .approval, count: 1),
         Counter(badge: .input, count: 1), Counter(badge: .done, count: 2),
+        Counter(badge: .working, count: 1),
       ])
     let running = Counter(badge: .working, count: 1)
     precondition(Overview(rows: [row(.working)]).counters == [running])
     precondition(Overview(rows: [row(.ready)]).counters.isEmpty)
-    let work = Overview(rows: [.working, .preparing, .goal, .waiting].map(row))
+    let work = [.working, .preparing, .goal, .waiting].map(row)
     precondition(
-      work.counters == [Counter(badge: .working, count: 3), Counter(badge: .waiting, count: 1)])
+      Overview(rows: work).counters
+        == [Counter(badge: .working, count: 3), Counter(badge: .waiting, count: 1)])
+    precondition(
+      Overview(rows: [done] + work).counters
+        == [Counter(badge: .done, count: 1), Counter(badge: .working, count: 3)])
     for badge in Badge.allCases {
       precondition(badge.rgb(dark: true) != badge.rgb(dark: false))
       precondition(
@@ -81,7 +86,9 @@ private func testRecentCompletions() throws {
   precondition(clear.recent.map(\.row.id) == ["first", "second"])
   precondition(clear.recent.map { $0.age(at: now) } == ["4m ago", "18m ago"])
   let working = try thread("active", status: "running")
-  precondition(Overview(rows: rows + [working]).recent.isEmpty)
+  let active = Overview(rows: rows + [working])
+  precondition(active.groups.map(\.label) == ["Working"])
+  precondition(active.recent.map(\.row.id) == ["first", "second"])
   let json = try JSONEncoder().encode(rows[0])
   let exported = try JSONDecoder().decode([String: String].self, from: json)
   precondition(exported == ["status": "Ready", "id": "older"])

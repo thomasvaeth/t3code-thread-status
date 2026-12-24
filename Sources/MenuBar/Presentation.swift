@@ -8,7 +8,7 @@ struct Counter: Equatable {
 struct ThreadGroup {
   let label: String
   let rows: [Row]
-  let detailed: Bool
+  let showsStatus: Bool
 }
 
 struct FinishedThread {
@@ -35,19 +35,19 @@ struct Overview {
   init(rows: [Row]) {
     let byBadge = Dictionary(grouping: rows.filter { $0.status != .ready }, by: \.status)
 
-    func group(_ label: String, _ badges: [Badge], detailed: Bool = false) -> ThreadGroup {
+    func group(_ label: String, _ badges: [Badge], showsStatus: Bool = false) -> ThreadGroup {
       let items = badges.flatMap { badge in
         (byBadge[badge] ?? []).sorted {
           $0.title.localizedStandardCompare($1.title) == .orderedAscending
         }
       }
-      return ThreadGroup(label: label, rows: items, detailed: detailed)
+      return ThreadGroup(label: label, rows: items, showsStatus: showsStatus)
     }
 
     let attention: [Badge] = [.approval, .input, .action, .request, .failed, .limited, .woke]
     let work: [Badge] = [.working, .preparing, .goal, .waiting]
     groups = [
-      group("Needs attention", attention, detailed: true),
+      group("Needs attention", attention, showsStatus: true),
       group("Done", [.done]),
       group("Working", work),
     ].filter { !$0.rows.isEmpty }
@@ -66,17 +66,16 @@ struct Overview {
       Counter(badge: .done, count: count(.done)),
     ].filter { $0.count > 0 }
 
+    let waiting = visible.isEmpty ? count(.waiting) : 0
     let running = count(.working, .goal, .preparing)
-    if visible.isEmpty {
-      if running > 0 {
-        visible.append(Counter(badge: .working, count: running))
-      }
-      if let waiting = byBadge[.waiting] {
-        visible.append(Counter(badge: .waiting, count: waiting.count))
-      }
+    if running > 0 {
+      visible.append(Counter(badge: .working, count: running))
+    }
+    if waiting > 0 {
+      visible.append(Counter(badge: .waiting, count: waiting))
     }
     counters = visible
-    recent = groups.isEmpty ? Self.recentCompletions(rows) : []
+    recent = Self.recentCompletions(rows)
   }
 
   private static func recentCompletions(_ rows: [Row]) -> [FinishedThread] {

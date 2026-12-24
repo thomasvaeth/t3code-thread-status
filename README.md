@@ -1,6 +1,12 @@
-# Thread Status for T3 Code
+<p align="center">
+  <img src="./assets/thread-status.png" width="80" height="80" alt="Thread Status icon" />
+</p>
 
-See what needs your attention in T3 Code without keeping its window open. Thread Status puts live thread counts in your macOS menu bar and lets you open a thread with one click.
+<h1 align="center">Thread Status for T3 Code</h1>
+
+<p align="center">Live T3 Code thread counts in your macOS menu bar.</p>
+
+See what needs your attention and open a thread with one click, even when the T3 Code window is closed.
 
 **Unofficial project.** T3 Tools, Inc. is not affiliated with, and does not maintain or endorse, this app.
 
@@ -20,18 +26,18 @@ On first launch, select **Connect to T3 Code**. The app uses the installed `~/.t
 
 ## Use the menu bar app
 
-The menu bar shows counts for threads that need attention. Click it to see threads grouped by status, along with their project and title. Select a thread to open it in T3 Code.
+The menu bar shows counts for active threads, threads that need attention, and unread completions. Click it to see threads grouped by status, along with their project and title. Select a thread to open it in T3 Code.
 
 | Status | What it means |
 | --- | --- |
 | Approval | Waiting for an approval |
 | Input | Waiting for your answer |
 | Done | Finished and not yet visited |
-| Working | Active work, shown when there are no attention or Done counts |
+| Working | Active work, shown whenever at least one thread is working |
 
 Other attention states appear when needed. **Needs you** shares the Input count, and setup and active goals share Working. Ready threads don’t count toward the totals.
 
-When all counts clear, **Recently finished** shows up to two threads whose latest run completed successfully. Click a title to reopen the thread. The app skips quiet runs and uses T3 Code’s completion times without saving a separate history.
+**Recently finished** shows up to two threads whose latest run completed successfully, even while other threads are active. Click a title to reopen the thread. The app skips quiet runs and uses T3 Code’s completion times without saving a separate history.
 
 The app only reads thread status. It does not approve requests, reply, or mark threads as read. Opening a thread in T3 Code may mark it as visited there.
 
