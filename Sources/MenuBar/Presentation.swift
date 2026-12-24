@@ -104,7 +104,7 @@ extension Badge {
     case .failed: "exclamationmark.circle"
     case .woke: "bell"
     case .done: "checkmark.circle"
-    case .preparing, .working, .goal: "circle.dotted"
+    case .preparing, .working, .goal: "circle.dashed"
     case .waiting: "clock"
     case .ready: "checkmark"
     }

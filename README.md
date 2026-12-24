@@ -12,17 +12,38 @@ See what needs your attention and open a thread with one click from the menu bar
 
 **Unofficial project.** T3 Tools, Inc. is not affiliated with, and does not maintain or endorse, this app.
 
-## Get started
+## Install
 
-You need macOS 14 or later, the T3 Code desktop app, and its `t3` command installed at `~/.t3/bin/t3`. Keep the T3 Code app and its local server running. You can close the T3 Code window and still see live counts and open threads from the menu bar.
+The Homebrew cask and release ZIP require Apple Silicon and macOS 14 or later.
 
-From this repository, build and open the menu bar app:
+### Homebrew
 
 ```sh
+brew install --cask thomasvaeth/tap/t3code-thread-status
+```
+
+### Download the app
+
+1. Under **Assets**, download `t3code-thread-status-<version>-macos-arm64.zip`. [Latest release](https://github.com/thomasvaeth/t3code-thread-status/releases/latest)
+2. Unzip the download and move **Thread Status for T3 Code.app** to **Applications**.
+
+### Build from source
+
+On macOS 14 or later with the Swift 6 Command Line Tools installed, clone the repository and build the menu bar app.
+
+```sh
+git clone https://github.com/thomasvaeth/t3code-thread-status.git
+cd t3code-thread-status
 make run
 ```
 
 Or build it with `make app`, then open `.build/Thread Status for T3 Code.app`.
+
+### Connect to T3 Code
+
+You need the T3 Code desktop app and its `t3` command installed at `~/.t3/bin/t3`. With T3 Code and its local server running, open Thread Status from **Applications** if you installed it with Homebrew or downloaded the ZIP. You can close the T3 Code window and still see live counts and open threads from the menu bar.
+
+The release uses an ad hoc signature. If macOS blocks the first launch, look for **Open Anyway** in **System Settings → Privacy & Security**. [Apple Support](https://support.apple.com/en-us/102445)
 
 On first launch, select **Connect to T3 Code**. The app uses `t3` to create a read-only session and renews it automatically before it expires. Select **Remember in Keychain** before connecting to restore your session the next time you launch Thread Status. Otherwise, Thread Status keeps the session in memory while it runs.
 
@@ -65,7 +86,7 @@ The token grants read access, which can expose conversation content in a shell r
 
 ## Build and checks
 
-Build the app and probe with the Swift 6 Command Line Tools. There are no third-party runtime dependencies.
+Build the probe and menu bar app from the repository root. There are no third-party runtime dependencies.
 
 ```sh
 make
