@@ -1,0 +1,7 @@
+{
+  "name": "t3code-thread-status-tests",
+  "private": true,
+  "devDependencies": {
+    "ws": "^8.20.1"
+  }
+}
