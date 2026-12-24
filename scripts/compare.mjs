@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
-import { threads as examples } from "./fixtures.mjs";
+import { threads as examples } from "../Tests/Probe/fixtures.mjs";
 
 const root = resolve(process.env.T3_CHECKOUT ?? "../t3code");
 const state = root + "/packages/client-runtime/src/state";

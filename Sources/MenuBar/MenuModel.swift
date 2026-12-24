@@ -129,9 +129,9 @@ final class MenuModel: ObservableObject {
         renewal = nil
 
         switch error {
-        case ProbeError.permissions, ProbeError.response(401), ProbeError.response(403):
+        case ClientError.permissions, ClientError.response(401), ClientError.response(403):
           display(.error("Session expired or rejected. Disconnect and connect again."))
-        case is ProbeError: display(.error(String(describing: error)))
+        case is ClientError: display(.error(String(describing: error)))
         default: display(.error("Couldn’t read T3 Code statuses. Check your T3 Code version."))
         }
       }
@@ -166,7 +166,7 @@ final class MenuModel: ObservableObject {
         } catch {
           guard !Task.isCancelled else { return }
           switch error {
-          case RenewalError.rejected, ProbeError.differentEnvironment, ConnectionProblem.different:
+          case RenewalError.rejected, ClientError.differentEnvironment, ConnectionProblem.different:
             task?.cancel()
             warning = nil
             display(.error("Session expired, revoked, or changed. Disconnect and connect again."))

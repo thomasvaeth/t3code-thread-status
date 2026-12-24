@@ -9,15 +9,15 @@ struct Renewal {
   static let lead: TimeInterval = 3 * 24 * 60 * 60
 
   var verify: @MainActor (LocalSession) async throws -> Session = { grant in
-    guard LocalServer.matches(grant.environment) else { throw ProbeError.differentEnvironment }
+    guard LocalServer.matches(grant.environment) else { throw ClientError.differentEnvironment }
     let client = Client(port: LocalServer.port, token: grant.token)
     defer { client.close() }
     guard try await client.environmentID() == grant.environment else {
-      throw ProbeError.differentEnvironment
+      throw ClientError.differentEnvironment
     }
     let state = try await client.verify()
     if let issued = grant.issuedID, state.sessionId.flatMap(UUID.init(uuidString:)) != issued {
-      throw ProbeError.permissions
+      throw ClientError.permissions
     }
     return state
   }
@@ -28,7 +28,7 @@ struct Renewal {
     do {
       let state = try await verify(grant)
       guard let expiry = state.expiresAt, expiry > .now else { throw RenewalError.rejected }
-    } catch ProbeError.permissions, ProbeError.response(401), ProbeError.response(403) {
+    } catch ClientError.permissions, ClientError.response(401), ClientError.response(403) {
       throw RenewalError.rejected
     }
   }

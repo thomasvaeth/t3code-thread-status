@@ -1,4 +1,6 @@
-SWIFT_SOURCES := $(wildcard Sources/ThreadStatus/*.swift)
+COMMON := $(wildcard Sources/ThreadStatus/*.swift)
+PROBE := $(wildcard Sources/Probe/*.swift)
+MENU := $(wildcard Sources/MenuBar/*.swift)
 FLAGS := -O -swift-version 6 -parse-as-library -module-cache-path .build/cache
 
 # Some upgraded Command Line Tools installations have two identical SwiftBridging modules.
@@ -11,9 +13,9 @@ endif
 .PHONY: build test compare format lint
 build: .build/t3code-thread-status
 
-.build/t3code-thread-status: $(SWIFT_SOURCES) $(OVERLAY) Makefile
+.build/t3code-thread-status: $(COMMON) $(PROBE) $(OVERLAY) Makefile
 	@mkdir -p .build
-	xcrun swiftc $(FLAGS) $(SWIFT_SOURCES) -o $@
+	xcrun swiftc $(FLAGS) $(COMMON) $(PROBE) -o $@
 
 .build/overlay.json: Makefile
 	@mkdir -p .build
@@ -22,10 +24,10 @@ build: .build/t3code-thread-status
 
 test: build app .build/menu-tests
 	.build/menu-tests
-	node --test Tests/*.test.mjs
+	node --test Tests/Probe/*.test.mjs
 
 compare: build
-	node Tests/compare.mjs
+	node scripts/compare.mjs
 
 format:
 	xcrun swift-format format --in-place --recursive Sources Tests
@@ -33,8 +35,6 @@ format:
 lint:
 	xcrun swift-format lint --strict --recursive Sources Tests
 
-COMMON := $(filter-out Sources/ThreadStatus/Probe.swift,$(SWIFT_SOURCES))
-MENU := $(wildcard Sources/MenuBar/*.swift)
 APP := .build/Thread\ Status\ for\ T3\ Code.app
 BUNDLE := .build/Thread Status for T3 Code.app
 
@@ -50,7 +50,9 @@ $(APP)/Contents/MacOS/T3CodeThreadStatus: $(COMMON) $(MENU) Sources/MenuBar/Info
 run: app
 	open "$(BUNDLE)"
 
-MENU_TESTS := Sources/MenuBar/Presentation.swift Sources/MenuBar/Connection.swift Sources/MenuBar/Renewal.swift Tests/MenuTests.swift Tests/RenewalTests.swift
+MENU_TESTS := Sources/MenuBar/Presentation.swift Sources/MenuBar/LocalServer.swift \
+	Sources/MenuBar/LocalSession.swift Sources/MenuBar/Renewal.swift \
+	$(wildcard Tests/MenuBar/*.swift)
 
 .build/menu-tests: $(COMMON) $(MENU_TESTS) $(OVERLAY) Makefile
 	@mkdir -p .build

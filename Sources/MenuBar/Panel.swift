@@ -1,56 +1,5 @@
 import SwiftUI
 
-extension Badge {
-  func tint(_ scheme: ColorScheme) -> Color {
-    let value = rgb(dark: scheme == .dark)
-    return Color(
-      .sRGB, red: Double(value >> 16) / 255,
-      green: Double((value >> 8) & 255) / 255, blue: Double(value & 255) / 255)
-  }
-}
-
-struct StatusSymbol: View {
-  let badge: Badge
-  @Environment(\.colorScheme) var scheme
-
-  var body: some View {
-    Image(systemName: badge.symbol)
-      .symbolRenderingMode(.monochrome)
-      .foregroundStyle(badge.tint(scheme))
-      .accessibilityHidden(true)
-  }
-}
-
-struct BarLabel: View {
-  let counters: [Counter]
-  let phase: MenuModel.Phase
-
-  var body: some View {
-    HStack(spacing: 9) {
-      if counters.isEmpty {
-        HStack(spacing: 4) {
-          Text("T3").fontWeight(.semibold)
-          switch phase {
-          case .online, .setup: EmptyView()
-          case .connecting: Image(systemName: "ellipsis")
-          case .reconnecting: Image(systemName: "bolt.slash")
-          case .error: StatusSymbol(badge: .limited)
-          }
-        }
-      }
-
-      ForEach(counters, id: \.badge) { item in
-        HStack(spacing: 3) {
-          StatusSymbol(badge: item.badge).font(.system(size: 13, weight: .semibold))
-          Text("\(item.count)").monospacedDigit()
-        }
-      }
-    }
-    .font(.system(size: 13, weight: .medium))
-    .fixedSize()
-  }
-}
-
 private struct MenuButton<Content: View>: View {
   let action: () -> Void
   @ViewBuilder var content: () -> Content
@@ -245,9 +194,9 @@ struct Panel: View {
         if model.hasSession {
           Button("Disconnect") { model.disconnect() }
         } else {
-          Text("See thread updates in your menu bar").fontWeight(.semibold)
+          Text("Connect to T3 Code").fontWeight(.semibold)
           Text(
-            "The local T3 Code CLI creates a read-only session and renews it automatically before it expires."
+            "Create a read-only session to show your thread statuses here. The session renews automatically."
           )
           .foregroundStyle(.secondary)
           Toggle("Remember in Keychain", isOn: $model.remember)
@@ -290,10 +239,7 @@ struct Panel: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          Text("Thread Status").font(.system(size: 16, weight: .semibold))
-        }
-        .accessibilityElement(children: .combine)
+        Text("Thread Status").font(.system(size: 16, weight: .semibold))
         Spacer()
         gear
       }

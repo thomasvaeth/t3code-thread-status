@@ -58,7 +58,7 @@ private struct LiveShell {
         if event.resolvedRepositoryIdentityRoots != nil {
           continue
         }
-        guard let snapshot = event.snapshot else { throw ProbeError.malformed }
+        guard let snapshot = event.snapshot else { throw ClientError.malformed }
 
         names.removeAll(keepingCapacity: true)
         for project in snapshot.projects ?? [] {
@@ -68,42 +68,42 @@ private struct LiveShell {
         threads.removeAll(keepingCapacity: true)
         for thread in snapshot.threads {
           guard threads.updateValue(thread, forKey: thread.id) == nil else {
-            throw ProbeError.malformed
+            throw ClientError.malformed
           }
         }
 
         loaded = true
         changed = true
       case "synchronized":
-        guard loaded else { throw ProbeError.malformed }
+        guard loaded else { throw ClientError.malformed }
         synchronized = true
         changed = true
       case "thread.updated":
         guard loaded, let thread = event.thread, let location = event.location else {
-          throw ProbeError.malformed
+          throw ClientError.malformed
         }
         threads[thread.id] = location == .active ? thread : nil
         changed = true
       case "thread.removed":
         guard loaded, let id = event.threadId, let location = event.location else {
-          throw ProbeError.malformed
+          throw ClientError.malformed
         }
         if location == .active {
           threads[id] = nil
           changed = true
         }
       case "project.updated":
-        guard let project = event.project else { throw ProbeError.malformed }
+        guard let project = event.project else { throw ClientError.malformed }
         if names.updateValue(project.title, forKey: project.id) != project.title {
           changed = true
         }
       case "project.removed":
-        guard let id = event.projectId else { throw ProbeError.malformed }
+        guard let id = event.projectId else { throw ClientError.malformed }
         if names.removeValue(forKey: id) != nil {
           changed = true
         }
       case "cursor": continue
-      default: throw ProbeError.malformed
+      default: throw ClientError.malformed
       }
     }
     return synchronized && changed
@@ -116,8 +116,8 @@ private enum StreamFailure: Error {
 
 private func shouldRetry(_ error: Error) -> Bool {
   switch error {
-  case ProbeError.response(let status): return [408, 429, 500, 502, 503, 504].contains(status)
-  case is ProbeError, is DecodingError: return false
+  case ClientError.response(let status): return [408, 429, 500, 502, 503, 504].contains(status)
+  case is ClientError, is DecodingError: return false
   default: return true
   }
 }
@@ -128,10 +128,7 @@ extension Client {
     environment: String? = nil,
     resolvePort: (@MainActor () -> UInt16)? = nil,
     onVerified: @MainActor (Session) -> Void = { _ in },
-    onDisconnect: @MainActor (Int) -> Void = { seconds in
-      FileHandle.standardError.write(
-        Data("T3 Code disconnected. Reconnecting in \(seconds)s.\n".utf8))
-    },
+    onDisconnect: @MainActor (Int) -> Void,
     _ emit: @escaping @MainActor ([Row]) throws -> Void
   ) async throws {
     var client = self
@@ -142,7 +139,7 @@ extension Client {
           client.port = resolvePort()
         }
         if let environment, try await client.environmentID() != environment {
-          throw ProbeError.differentEnvironment
+          throw ClientError.differentEnvironment
         }
 
         let state = try await client.verify()
@@ -195,7 +192,7 @@ private final class ShellStream {
       }
     } catch {
       if let response = socket.response as? HTTPURLResponse, response.statusCode >= 300 {
-        throw ProbeError.response(response.statusCode)
+        throw ClientError.response(response.statusCode)
       }
       throw error
     }
@@ -216,26 +213,26 @@ private final class ShellStream {
       switch try await socket.receive() {
       case .string(let text): data = Data(text.utf8)
       case .data(let bytes): data = bytes
-      @unknown default: throw ProbeError.malformed
+      @unknown default: throw ClientError.malformed
       }
 
       let frame = try decoder.decode(Frame.self, from: data)
       switch frame._tag {
       case "Pong": continue
       case "Chunk":
-        guard frame.requestId == "1", let events = frame.values else { throw ProbeError.malformed }
+        guard frame.requestId == "1", let events = frame.values else { throw ClientError.malformed }
         if try shell.apply(events) {
           try publish(events)
         }
         try await socket.send(.string(acknowledge))
       case "Exit":
-        guard frame.requestId == "1", let exit = frame.exit else { throw ProbeError.malformed }
+        guard frame.requestId == "1", let exit = frame.exit else { throw ClientError.malformed }
         if exit.temporary || (exit._tag == "Success" && shell.synchronized) {
           throw StreamFailure.temporary
         }
-        throw ProbeError.subscription
-      case "Defect": throw ProbeError.subscription
-      default: throw ProbeError.malformed
+        throw ClientError.subscription
+      case "Defect": throw ClientError.subscription
+      default: throw ClientError.malformed
       }
     }
   }

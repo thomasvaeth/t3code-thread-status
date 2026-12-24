@@ -24,10 +24,10 @@ func testRenewal() async throws {
       verify: { grant in
         if grant.token == old.token {
           if scenario == .revoked || (scenario == .revokedDuringIssue && issued > 0) {
-            throw ProbeError.permissions
+            throw ClientError.permissions
           }
         } else if scenario == .rejectedReplacement {
-          throw ProbeError.permissions
+          throw ClientError.permissions
         }
         return valid
       },
@@ -60,7 +60,7 @@ func testRenewal() async throws {
     case (.revokedDuringIssue, .failure(RenewalError.rejected)),
       (.storageFailure, .failure(RenewalError.storage)),
       (.disconnect, .failure(is CancellationError)),
-      (.rejectedReplacement, .failure(ProbeError.permissions)):
+      (.rejectedReplacement, .failure(ClientError.permissions)):
       precondition(!installed && issued == 1 && retired == ["new"])
     default:
       preconditionFailure("Unexpected result for \(scenario)")

@@ -1,15 +1,12 @@
 import Foundation
 
-enum ProbeError: Error, CustomStringConvertible {
-  case usage, token, permissions, differentEnvironment
+enum ClientError: Error, CustomStringConvertible {
+  case permissions, differentEnvironment
   case response(Int)
   case malformed, subscription
 
   var description: String {
     switch self {
-    case .usage:
-      "Usage: t3code-thread-status [--port 3773] [--watch] [--json] or t3code-thread-status --snapshot [--json]"
-    case .token: "Pipe a T3 Code read-only bearer token on stdin. See README.md."
     case .differentEnvironment:
       "The local T3 Code environment changed. Disconnect before switching environments."
     case .permissions: "Expected an authenticated session with only orchestration:read."
@@ -39,7 +36,7 @@ struct Session: Decodable {
 
   func validate() throws {
     guard authenticated, (permissions ?? scopes) == ["orchestration:read"] else {
-      throw ProbeError.permissions
+      throw ClientError.permissions
     }
   }
 }
@@ -70,8 +67,8 @@ struct Client {
     }
     request.setValue("2", forHTTPHeaderField: "x-t3-orchestration-protocol")
     let (data, response) = try await session.data(for: request)
-    guard let http = response as? HTTPURLResponse else { throw ProbeError.malformed }
-    guard http.statusCode == 200 else { throw ProbeError.response(http.statusCode) }
+    guard let http = response as? HTTPURLResponse else { throw ClientError.malformed }
+    guard http.statusCode == 200 else { throw ClientError.response(http.statusCode) }
     return data
   }
 
@@ -87,7 +84,7 @@ struct Client {
     struct Descriptor: Decodable { let environmentId: String }
     let data = try await get(".well-known/t3/environment")
     let id = try JSONDecoder().decode(Descriptor.self, from: data).environmentId
-    guard !id.isEmpty else { throw ProbeError.malformed }
+    guard !id.isEmpty else { throw ClientError.malformed }
     return id
   }
 

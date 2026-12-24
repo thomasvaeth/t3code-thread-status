@@ -75,7 +75,7 @@ make app
 For the test suite, install Node 24 and the test-only WebSocket dependency, then run:
 
 ```sh
-npm ci --prefix Tests --ignore-scripts
+npm ci --prefix Tests/Probe --ignore-scripts
 make test
 ```
 

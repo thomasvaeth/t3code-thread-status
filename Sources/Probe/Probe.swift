@@ -1,5 +1,17 @@
 import Foundation
 
+private enum ProbeError: Error, CustomStringConvertible {
+  case usage, token
+
+  var description: String {
+    switch self {
+    case .usage:
+      "Usage: t3code-thread-status [--port 3773] [--watch] [--json] or t3code-thread-status --snapshot [--json]"
+    case .token: "Pipe a T3 Code read-only bearer token on stdin. See README.md."
+    }
+  }
+}
+
 @main
 enum Probe {
   static func main() async {
@@ -9,7 +21,8 @@ enum Probe {
       let message: String
       switch error {
       case let failure as ProbeError: message = failure.description
-      case is DecodingError: message = ProbeError.malformed.description
+      case let failure as ClientError: message = failure.description
+      case is DecodingError: message = ClientError.malformed.description
       case let failure as URLError:
         message = "Local T3 Code connection failed (\(failure.errorCode)). Is the server running?"
       default: message = "Unable to read T3 Code statuses."
@@ -55,7 +68,13 @@ enum Probe {
 
     let client = Client(port: port ?? 3773, token: token)
     if watch {
-      try await client.watch { try display($0, json: json) }
+      try await client.watch(
+        onDisconnect: { seconds in
+          FileHandle.standardError.write(
+            Data("T3 Code disconnected. Reconnecting in \(seconds)s.\n".utf8))
+        },
+        { try display($0, json: json) }
+      )
     } else {
       try await client.verify()
       try await display(client.snapshot().rows(), json: json)
