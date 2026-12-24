@@ -7,12 +7,10 @@ enum AppIdentity {
   static let previousService = "local.t3menubar.companion"
 
   static func migratePreferences(_ defaults: UserDefaults = .standard) {
-    guard let previous = defaults.persistentDomain(forName: previousService) else { return }
-    for key in ["savedSession", "showWorking"] where defaults.object(forKey: key) == nil {
-      if let setting = previous[key] as? Bool {
-        defaults.set(setting, forKey: key)
-      }
-    }
+    guard defaults.object(forKey: "savedSession") == nil,
+      let saved = defaults.persistentDomain(forName: previousService)?["savedSession"] as? Bool
+    else { return }
+    defaults.set(saved, forKey: "savedSession")
   }
 }
 

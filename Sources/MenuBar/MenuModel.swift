@@ -19,14 +19,8 @@ final class MenuModel: ObservableObject {
   }
 
   @Published private(set) var phase: Phase = .setup
-  @Published private(set) var overview = Overview(rows: [], showWorking: false)
+  @Published private(set) var overview = Overview(rows: [])
   @Published var remember = false
-  @Published var showWorking = UserDefaults.standard.bool(forKey: "showWorking") {
-    didSet {
-      UserDefaults.standard.set(showWorking, forKey: "showWorking")
-      refresh()
-    }
-  }
   @Published var warning: String?
 
   var updateBar: () -> Void = {}
@@ -35,7 +29,6 @@ final class MenuModel: ObservableObject {
   private var session: LocalSession?
   private var task: Task<Void, Never>?
   private var renewal: Task<Void, Never>?
-  private var rows: [Row] = []
 
   private var saved: Bool {
     get { UserDefaults.standard.bool(forKey: "savedSession") }
@@ -52,15 +45,10 @@ final class MenuModel: ObservableObject {
     return overview.counters.map { "\($0.badge.rawValue) \($0.count)" }.joined(separator: ", ")
   }
 
-  private func refresh() {
-    overview = Overview(rows: rows, showWorking: showWorking)
-    updateBar()
-  }
-
   func display(_ phase: Phase, rows: [Row] = []) {
     self.phase = phase
-    self.rows = rows
-    refresh()
+    overview = Overview(rows: rows)
+    updateBar()
   }
 
   func restore() {

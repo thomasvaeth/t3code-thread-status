@@ -32,7 +32,7 @@ struct Overview {
   let counters: [Counter]
   let recent: [FinishedThread]
 
-  init(rows: [Row], showWorking: Bool) {
+  init(rows: [Row]) {
     let byBadge = Dictionary(grouping: rows.filter { $0.status != .ready }, by: \.status)
 
     func group(_ label: String, _ badges: [Badge], detailed: Bool = false) -> ThreadGroup {
@@ -67,7 +67,7 @@ struct Overview {
     ].filter { $0.count > 0 }
 
     let running = count(.working, .goal, .preparing)
-    if showWorking || visible.isEmpty {
+    if visible.isEmpty {
       if running > 0 {
         visible.append(Counter(badge: .working, count: running))
       }

@@ -29,7 +29,7 @@ enum MenuTests {
         == "t3code://threads/env/a%2Fb%3F%23")
 
     let rows = [done, row(.working), row(.ready), row(.input), row(.approval), done]
-    let normal = Overview(rows: rows, showWorking: false)
+    let normal = Overview(rows: rows)
     precondition(normal.groups.map(\.label) == ["Needs attention", "Done", "Working"])
     precondition(
       normal.groups.map { $0.rows.map(\.status) }
@@ -40,11 +40,11 @@ enum MenuTests {
         Counter(badge: .input, count: 1), Counter(badge: .done, count: 2),
       ])
     let running = Counter(badge: .working, count: 1)
-    precondition(Overview(rows: rows, showWorking: true).counters == normal.counters + [running])
-    precondition(Overview(rows: [row(.working)], showWorking: false).counters == [running])
-    precondition(Overview(rows: [row(.ready)], showWorking: true).counters.isEmpty)
-    let all = Overview(rows: Badge.allCases.map(row), showWorking: true)
-    precondition(all.counters.reduce(0) { $0 + $1.count } == Badge.allCases.count - 1)
+    precondition(Overview(rows: [row(.working)]).counters == [running])
+    precondition(Overview(rows: [row(.ready)]).counters.isEmpty)
+    let work = Overview(rows: [.working, .preparing, .goal, .waiting].map(row))
+    precondition(
+      work.counters == [Counter(badge: .working, count: 3), Counter(badge: .waiting, count: 1)])
     for badge in Badge.allCases {
       precondition(badge.rgb(dark: true) != badge.rgb(dark: false))
       precondition(
@@ -76,12 +76,12 @@ private func testRecentCompletions() throws {
     thread("silent", quiet: true), thread("failed", status: "failed"),
     thread("cancelled", status: "cancelled"), thread("stopped", status: "interrupted"),
   ]
-  let clear = Overview(rows: rows, showWorking: false)
+  let clear = Overview(rows: rows)
   precondition(clear.counters.isEmpty && clear.groups.isEmpty)
   precondition(clear.recent.map(\.row.id) == ["first", "second"])
   precondition(clear.recent.map { $0.age(at: now) } == ["4m ago", "18m ago"])
   let working = try thread("active", status: "running")
-  precondition(Overview(rows: rows + [working], showWorking: true).recent.isEmpty)
+  precondition(Overview(rows: rows + [working]).recent.isEmpty)
   let json = try JSONEncoder().encode(rows[0])
   let exported = try JSONDecoder().decode([String: String].self, from: json)
   precondition(exported == ["status": "Ready", "id": "older"])

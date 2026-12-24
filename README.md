@@ -29,7 +29,7 @@ The menu bar shows counts for threads that need attention. Click it to see threa
 | Done | Finished and not yet visited |
 | Working | Active work, shown when there are no attention or Done counts |
 
-Other attention states appear when needed. **Needs you** shares the Input count, and setup and active goals share Working. Ready threads don’t count toward the totals. Turn on **Always Show Working Counts** in the gear menu to keep the Working count visible.
+Other attention states appear when needed. **Needs you** shares the Input count, and setup and active goals share Working. Ready threads don’t count toward the totals.
 
 When all counts clear, **Recently finished** shows up to two threads whose latest run completed successfully. Click a title to reopen the thread. The app skips quiet runs and uses T3 Code’s completion times without saving a separate history.
 

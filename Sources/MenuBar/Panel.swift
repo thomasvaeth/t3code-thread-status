@@ -116,8 +116,6 @@ struct Panel: View {
     paragraph.alignment = .center
     let credits = NSAttributedString(
       string: """
-        An unofficial menu bar app for T3 Code.
-
         T3 Tools, Inc. is not affiliated with this project and does not endorse or maintain it.
         """,
       attributes: [
@@ -139,15 +137,11 @@ struct Panel: View {
 
   private var gear: some View {
     Menu {
-      Button("About \(AppIdentity.name)", action: showAbout)
-      Divider()
-      Toggle("Always Show Working Counts", isOn: $model.showWorking)
+      Button("About Thread Status", action: showAbout)
       if model.hasSession {
-        Divider()
         Button("Disconnect") { model.disconnect() }
       }
-      Divider()
-      Button("Quit \(AppIdentity.name)") { NSApp.terminate(nil) }.keyboardShortcut("q")
+      Button("Quit Thread Status") { NSApp.terminate(nil) }.keyboardShortcut("q")
     } label: {
       Image(systemName: "gearshape").font(.system(size: 15))
     }
