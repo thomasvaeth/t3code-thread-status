@@ -4,19 +4,17 @@
 
 <h1 align="center">Thread Status for T3 Code</h1>
 
-<p align="center">Live T3 Code thread counts in your macOS menu bar.</p>
-
-See what needs your attention and open a thread with one click, even when the T3 Code window is closed.
-
 <p align="center">
   <img src="./assets/thread-status-overview.png" width="580" alt="Thread Status in the macOS menu bar showing threads awaiting approval or input, completed work, active threads, and recent finishes" />
 </p>
+
+See what needs your attention and open a thread with one click from the menu bar.
 
 **Unofficial project.** T3 Tools, Inc. is not affiliated with, and does not maintain or endorse, this app.
 
 ## Get started
 
-You need macOS 14 or later and the T3 Code desktop app installed. Keep T3 Code open with its local server running.
+You need macOS 14 or later, the T3 Code desktop app, and its `t3` command installed at `~/.t3/bin/t3`. Keep the T3 Code app and its local server running. You can close the T3 Code window and still see live counts and open threads from the menu bar.
 
 From this repository, build and open the menu bar app:
 
@@ -26,7 +24,7 @@ make run
 
 Or build it with `make app`, then open `.build/Thread Status for T3 Code.app`.
 
-On first launch, select **Connect to T3 Code**. The app uses the installed `~/.t3/bin/t3` command to create a 30-day, read-only session. Select **Remember in Keychain** before connecting if you want to stay connected after quitting the app. Without it, the session is kept in memory until you quit.
+On first launch, select **Connect to T3 Code**. The app uses `t3` to create a read-only session and renews it automatically before it expires. Select **Remember in Keychain** before connecting to restore your session the next time you launch Thread Status. Otherwise, Thread Status keeps the session in memory while it runs.
 
 ## Use the menu bar app
 
@@ -37,11 +35,12 @@ The menu bar shows counts for active threads, threads that need attention, and u
 | Approval | Waiting for an approval |
 | Input | Waiting for your answer |
 | Done | Finished and not yet visited |
-| Working | Active work, shown whenever at least one thread is working |
+| Working | Active work, including setup and active goals, counted even when attention or Done counts are visible |
+| Waiting | Waiting threads, counted in the menu bar when no attention or Done counts are visible |
 
-Other attention states appear when needed. **Needs you** shares the Input count, and setup and active goals share Working. Ready threads don’t count toward the totals.
+Other attention states appear when needed. **Needs you** shares the Input count. Waiting threads appear in the Working group even when their menu bar count is hidden. Ready threads don’t count toward the totals.
 
-**Recently finished** shows up to two threads whose latest run completed successfully, even while other threads are active. Click a title to reopen the thread. The app skips quiet runs and uses T3 Code’s completion times without saving a separate history.
+**Recently finished** shows up to two Ready threads whose latest run completed successfully. It can appear alongside the status groups, with unread completions listed under **Done**. Click a title to reopen the thread. The app skips quiet runs and uses T3 Code’s completion times without saving a separate history.
 
 The app only reads thread status. It does not approve requests, reply, or mark threads as read. Opening a thread in T3 Code may mark it as visited there.
 
@@ -49,11 +48,11 @@ The app only reads thread status. It does not approve requests, reply, or mark t
 
 Choose **Disconnect** from the gear menu to remove the saved local session and stop renewal. This does not revoke the grant on the T3 Code server. Revoke it in T3 Code or let it expire.
 
-When connected, the app renews a saved session before it expires, as long as your Mac wakes and both the app and local T3 Code server are running during the renewal window. If the session expires or is revoked, connect again. The app targets the installed production or Beta desktop client and monitors one local environment.
+Thread Status starts trying to renew the session three days before it expires, including sessions kept only in memory. Renewal requires Thread Status and the local T3 Code server to be running while your Mac is awake. If the session expires or is revoked, disconnect and connect again. The app targets the installed production or Beta desktop client and monitors one local environment.
 
 ## Command-line probe
 
-The repository also builds `t3code-thread-status`, a command-line version of the live counts. Run `make`, then issue a temporary read-only session and pipe it to the probe:
+The repository also builds `t3code-thread-status`, a command-line probe that counts each status separately, including Ready. Run `make`, then issue a temporary read-only session and pipe it to the probe:
 
 ```sh
 ~/.t3/bin/t3 auth session issue --scope orchestration:read --ttl 15m \
