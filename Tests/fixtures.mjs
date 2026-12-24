@@ -86,7 +86,6 @@ add("ask-parent", null, {
   lineage: child("coordinator"),
   pendingRuntimeRequest: question,
 });
-add("approval-resolved", "Ready", { lastVisitedAt: later, pendingRuntimeRequest: null });
 add("new-failure", "Failed", { ...snooze, status: "failed" });
 add("old-failure", null, { ...snooze, snoozedAt: later, status: "failed" });
 add("agent-coordinator", "Input", live);

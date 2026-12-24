@@ -8,8 +8,8 @@ test(
   async (t) => {
     const { connect, expectBadge, requests, auth, closed } = await watcher(t);
     const first = await connect();
-    await first.chunk(snapshot([done]), { ...snapshot([]), resolvedRepositoryIdentityRoots: [] });
-    await first.chunk(update(input), synced);
+    await first.chunk(snapshot([done]), update(input));
+    await first.chunk({ ...snapshot([]), resolvedRepositoryIdentityRoots: [] }, synced);
     await expectBadge("Input");
     first.send({ _tag: "Pong" });
     await first.chunk(update(input));

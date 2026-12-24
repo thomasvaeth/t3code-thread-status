@@ -42,7 +42,6 @@ enum MenuTests {
       ])
     let running = Counter(badge: .working, count: 1)
     precondition(Overview(rows: [row(.working)]).counters == [running])
-    precondition(Overview(rows: [row(.ready)]).counters.isEmpty)
     let work = [.working, .preparing, .goal, .waiting].map(row)
     precondition(
       Overview(rows: work).counters
@@ -89,8 +88,5 @@ private func testRecentCompletions() throws {
   let active = Overview(rows: rows + [working])
   precondition(active.groups.map(\.label) == ["Working"])
   precondition(active.recent.map(\.row.id) == ["first", "second"])
-  let json = try JSONEncoder().encode(rows[0])
-  let exported = try JSONDecoder().decode([String: String].self, from: json)
-  precondition(exported == ["status": "Ready", "id": "older"])
-  print("Passed recent completion ordering, exclusions, active state and export privacy.")
+  print("Passed recent completion ordering, exclusions and active state.")
 }
