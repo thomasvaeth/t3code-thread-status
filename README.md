@@ -5,7 +5,11 @@
 <h1 align="center">Thread Status for T3 Code</h1>
 
 <p align="center">
-  <img src="./assets/thread-status-overview.png" width="580" alt="Thread Status in the macOS menu bar showing threads awaiting approval or input, completed work, active threads, and recent finishes" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/thread-status-overview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/thread-status-overview-light.png" />
+    <img src="./assets/thread-status-overview-light.png" width="580" alt="Thread Status in the macOS menu bar showing threads awaiting approval or input, completed work, active threads, and recent finishes" />
+  </picture>
 </p>
 
 See what needs your attention and open a thread with one click from the menu bar.
