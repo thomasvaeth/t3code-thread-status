@@ -11,6 +11,16 @@ struct ThreadGroup {
   let showsStatus: Bool
 }
 
+extension Row {
+  var sideChatLabel: String? {
+    switch sideChats {
+    case 0: nil
+    case 1: "Side chat"
+    default: "\(sideChats) side chats"
+    }
+  }
+}
+
 struct FinishedThread {
   let row: Row
   let finishedAt: Date

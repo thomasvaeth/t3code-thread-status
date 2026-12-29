@@ -5,6 +5,7 @@ enum MenuTests {
   static func main() async throws {
     try await testRenewal()
     try testRecentCompletions()
+    try testSideChats()
     let shell = try Snapshot.decoder().decode(
       Shell.self,
       from: Data(
@@ -89,4 +90,33 @@ private func testRecentCompletions() throws {
   precondition(active.groups.map(\.label) == ["Working"])
   precondition(active.recent.map(\.row.id) == ["first", "second"])
   print("Passed recent completion ordering, exclusions and active state.")
+}
+
+private func testSideChats() throws {
+  // A thread that finished and was read, with two side chats of which some still run.
+  func overview(running: Int) throws -> Overview {
+    let date = "2026-01-01T00:00:00Z"
+    let chats = (0..<2).map { index in
+      """
+      {"id":"chat-\(index)","lineage":{"sideChat":true,"parentThreadId":"thread"},
+      "status":"\(index < running ? "running" : "completed")","latestRunId":"r","updatedAt":"\(date)"}
+      """
+    }
+    let data = Data(
+      """
+      {"threads":[{"id":"thread","lineage":{},"status":"completed","latestRunId":"r",
+      "latestRunCompletedAt":"\(date)","updatedAt":"\(date)","lastVisitedAt":"\(date)"},
+      \(chats.joined(separator: ","))]}
+      """.utf8)
+    return Overview(rows: try Snapshot.decode(data).rows())
+  }
+
+  let ended = try overview(running: 0)
+  precondition(ended.groups.isEmpty && ended.recent.map(\.row.id) == ["thread"])
+  for (running, label) in [(1, "Side chat"), (2, "2 side chats")] {
+    let busy = try overview(running: running)
+    precondition(busy.groups.map(\.label) == ["Working"] && busy.recent.isEmpty)
+    precondition(busy.groups[0].rows.map(\.sideChatLabel) == [label])
+  }
+  print("Passed side chat labels and their place among finished threads.")
 }

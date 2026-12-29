@@ -22,6 +22,8 @@ struct Row: Hashable, Encodable {
   let title: String
   let project: String
   let finishedAt: Date?
+  // Side chats still at work, when they are the only reason the thread isn't Ready.
+  var sideChats = 0
 
   // Keep names out of the CLI and JSON exports.
   enum CodingKeys: CodingKey { case id, status }
@@ -42,11 +44,16 @@ extension Snapshot {
   func rows(now: Date = .now, names: [String: String] = [:]) -> [Row] {
     let active = threads.filter { $0.archivedAt == nil && $0.deletedAt == nil }
     let requests = childRequests(active)
+    let chats = sideChatWork(active, now: now)
     return active.compactMap { thread in
       guard thread.lineage.listed, thread.settledOverride != "settled",
         let status = thread.badge(now: now, child: requests[thread.id])
       else { return nil }
-      return Row(thread: thread, status: status, projects: names)
+      // An unread reply can be acted on now and a side chat can't, so Done comes first.
+      let work = status == .ready ? chats[thread.id] : nil
+      var row = Row(thread: thread, status: work?.status ?? status, projects: names)
+      row.sideChats = work?.count ?? 0
+      return row
     }.sorted { $0.id < $1.id }
   }
 }
@@ -162,6 +169,23 @@ extension Shell {
     }
     return .ready
   }
+}
+
+// A side chat has no row of its own, so its work shows on the thread it belongs to.
+private func sideChatWork(
+  _ threads: [Shell], now: Date
+) -> [String: (status: Badge, count: Int)] {
+  var result = [String: (status: Badge, count: Int)]()
+  for chat in threads where chat.lineage.sideChat == true {
+    guard let parent = chat.lineage.parentThreadId else { continue }
+    let count = (result[parent]?.count ?? 0) + 1
+    switch chat.badge(now: now, child: nil) {
+    case .working, .preparing, .goal: result[parent] = (.working, count)
+    case .waiting: result[parent] = (result[parent]?.status ?? .waiting, count)
+    default: break
+    }
+  }
+  return result
 }
 
 // A running coordinator can answer ordinary child questions. Approvals and user-only requests still

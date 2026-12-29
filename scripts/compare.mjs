@@ -67,15 +67,31 @@ const threads = input
   });
 const requests = pendingSubagentRequestsByThread(threads);
 const clock = { now: new Date().toISOString() };
+function present(shell) {
+  const request = requests.get(shell.id);
+  return presentThreadShell("local", shell, request === "user_only_input" ? "user_input" : request);
+}
+function badge(thread) {
+  const woke = thread.lastVisitedAt === undefined ? null : threadWokeAt(thread, clock);
+  return (
+    resolveBadge(thread, thread.lastVisitedAt ?? undefined, woke, gt).topStatus?.label ?? "Ready"
+  );
+}
+
+// The app shows a side chat's work on its thread once the thread is Ready. T3 Code doesn't yet:
+// https://github.com/pingdotgg/t3code/issues/28659
+const work = { Working: "Working", "Setting up": "Working", Goal: "Working", Waiting: "Waiting" };
+const sideChats = new Map();
+for (const shell of threads.filter((t) => t.lineage.sideChat)) {
+  const status = work[badge(present(shell))];
+  const parent = shell.lineage.parentThreadId;
+  if (status && sideChats.get(parent) !== "Working") sideChats.set(parent, status);
+}
+
 let mismatches = 0,
   visible = 0;
 for (const [index, shell] of threads.entries()) {
-  const request = requests.get(shell.id);
-  const thread = presentThreadShell(
-    "local",
-    shell,
-    request === "user_only_input" ? "user_input" : request,
-  );
+  const thread = present(shell);
   if (
     !isListedThreadLineage(shell.lineage) ||
     thread.settledOverride === "settled" ||
@@ -83,9 +99,8 @@ for (const [index, shell] of threads.entries()) {
   )
     continue;
   visible++;
-  const woke = thread.lastVisitedAt === undefined ? null : threadWokeAt(thread, clock);
-  const status =
-    resolveBadge(thread, thread.lastVisitedAt ?? undefined, woke, gt).topStatus?.label ?? "Ready";
+  const own = badge(thread);
+  const status = own === "Ready" ? (sideChats.get(shell.id) ?? own) : own;
   if (actual.get(shell.id) !== status) {
     console.error("Row", index, "T3 Code:", status, "Swift:", actual.get(shell.id) ?? "hidden");
     mismatches++;

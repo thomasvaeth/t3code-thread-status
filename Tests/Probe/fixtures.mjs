@@ -80,6 +80,16 @@ add("side", null, {
   lineage: { sideChat: true, parentThreadId: "side-parent" },
   pendingRuntimeRequest: question,
 });
+add("side-only", "Working", { lastVisitedAt: later });
+add("side-running", null, {
+  ...live,
+  lineage: { sideChat: true, parentThreadId: "side-only" },
+});
+add("side-waits", "Waiting", { lastVisitedAt: later });
+add("side-waiting", null, {
+  lineage: { sideChat: true, parentThreadId: "side-waits" },
+  pendingBackgroundTasks: [{ kind: "subagent" }],
+});
 add("coordinator", "Working", live);
 add("ask-parent", null, {
   ...live,

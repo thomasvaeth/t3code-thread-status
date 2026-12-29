@@ -26,6 +26,10 @@ private struct ThreadButton: View {
   let open: () -> Void
   @Environment(\.colorScheme) var scheme
 
+  private var details: [String] {
+    [row.title, row.project, row.status.rawValue, row.sideChatLabel].compactMap { $0 }
+  }
+
   var body: some View {
     MenuButton(action: open) {
       HStack(spacing: 10) {
@@ -44,12 +48,14 @@ private struct ThreadButton: View {
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(row.status.tint(scheme))
             .fixedSize()
+        } else if let label = row.sideChatLabel {
+          Text(label).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize()
         }
       }
       .frame(height: Self.height)
     }
-    .help("\(row.title) · \(row.project) · \(row.status.rawValue)")
-    .accessibilityLabel("\(row.title), \(row.project), \(row.status.rawValue)")
+    .help(details.joined(separator: " · "))
+    .accessibilityLabel(details.joined(separator: ", "))
   }
 }
 

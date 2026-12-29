@@ -65,6 +65,8 @@ The menu bar shows counts for active threads, threads that need attention, and u
 
 Other attention states appear when needed. **Needs you** shares the Input count. Waiting threads appear in the Working group even when their menu bar count is hidden. Ready threads don’t count toward the totals.
 
+Side chats don’t have rows of their own. If one is still running after you’ve read its thread’s reply, the thread appears under **Working** with a **Side chat** label. T3 Code’s sidebar [doesn’t count side chats yet](https://github.com/pingdotgg/t3code/issues/28659), so it may show that thread as idle.
+
 **Recently finished** shows up to two Ready threads whose latest run completed successfully. It can appear alongside the status groups, with unread completions listed under **Done**. Click a title to reopen the thread. The app skips quiet runs and uses T3 Code’s completion times without saving a separate history.
 
 The app only reads thread status. It does not approve requests, reply, or mark threads as read. Opening a thread in T3 Code may mark it as visited there.
