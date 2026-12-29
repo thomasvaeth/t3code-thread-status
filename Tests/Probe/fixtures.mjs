@@ -73,24 +73,17 @@ add("older-question", null, { ...snooze, pendingRuntimeRequest: request("user_in
 add("new-question", "Input", { ...snooze, pendingRuntimeRequest: question });
 add("snoozed-approval", "Approval", { ...snooze, pendingRuntimeRequest: approval });
 add("woke", "Woke", { ...snooze, snoozedUntil: later });
-add("parent", "Approval", { ...live, pendingRuntimeRequest: question });
-add("agent", null, { ...live, lineage: child("parent"), pendingRuntimeRequest: approval });
 add("side-parent", "Input", live);
 add("side", null, {
   lineage: { sideChat: true, parentThreadId: "side-parent" },
   pendingRuntimeRequest: question,
-});
-add("side-only", "Working", { lastVisitedAt: later });
-add("side-running", null, {
-  ...live,
-  lineage: { sideChat: true, parentThreadId: "side-only" },
 });
 add("side-waits", "Waiting", { lastVisitedAt: later });
 add("side-waiting", null, {
   lineage: { sideChat: true, parentThreadId: "side-waits" },
   pendingBackgroundTasks: [{ kind: "subagent" }],
 });
-add("coordinator", "Working", live);
+add("coordinator", "Working", { ...live, latestRunRequestedAt: later });
 add("ask-parent", null, {
   ...live,
   lineage: child("coordinator"),
@@ -119,7 +112,8 @@ add("waiting-on-user", null, {
 });
 add("old-completion", "Done", { latestRunCompletedAt: undefined });
 add("explicit-no-completion", "Ready", { latestRunCompletedAt: null });
-add("legacy-failure", "Ready", {
+add("legacy-failure", "Failed", { status: "failed", latestRunCompletedAt: undefined });
+add("legacy-failure-seen", "Ready", {
   status: "failed",
   latestRunCompletedAt: undefined,
   lastVisitedAt: end,

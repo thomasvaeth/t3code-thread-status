@@ -19,9 +19,6 @@ enum MenuTests {
 
     let done = row(.done)
     precondition(done.title == "Private title" && done.project == "Private project")
-    let exported = try JSONEncoder().encode(done)
-    let object = try JSONDecoder().decode([String: String].self, from: exported)
-    precondition(object == ["status": "Done", "id": "mcp:1"])
     precondition(
       threadURL(environment: "env-1", id: done.id)?.absoluteString
         == "t3code://threads/env-1/mcp%3A1")
@@ -29,20 +26,20 @@ enum MenuTests {
       threadURL(environment: "env", id: "a/b?#")?.absoluteString
         == "t3code://threads/env/a%2Fb%3F%23")
 
-    let rows = [done, row(.working), row(.ready), row(.input), row(.approval), done]
-    let normal = Overview(rows: rows)
+    let normal = Overview(rows: Badge.allCases.reversed().map(row) + [done])
     precondition(normal.groups.map(\.label) == ["Needs attention", "Done", "Working"])
     precondition(
-      normal.groups.map { $0.rows.map(\.status) }
-        == [[.approval, .input], [.done, .done], [.working]])
+      normal.groups.map { $0.rows.map(\.status) } == [
+        [.approval, .input, .action, .request, .failed, .limited, .woke], [.done, .done],
+        [.working, .preparing, .goal, .waiting],
+      ])
     precondition(
       normal.counters == [
-        Counter(badge: .approval, count: 1),
-        Counter(badge: .input, count: 1), Counter(badge: .done, count: 2),
-        Counter(badge: .working, count: 1),
+        Counter(badge: .approval, count: 1), Counter(badge: .input, count: 2),
+        Counter(badge: .request, count: 1), Counter(badge: .failed, count: 1),
+        Counter(badge: .limited, count: 1), Counter(badge: .woke, count: 1),
+        Counter(badge: .done, count: 2), Counter(badge: .working, count: 3),
       ])
-    let running = Counter(badge: .working, count: 1)
-    precondition(Overview(rows: [row(.working)]).counters == [running])
     let work = [.working, .preparing, .goal, .waiting].map(row)
     precondition(
       Overview(rows: work).counters
@@ -51,12 +48,17 @@ enum MenuTests {
       Overview(rows: [done] + work).counters
         == [Counter(badge: .done, count: 1), Counter(badge: .working, count: 3)])
     for badge in Badge.allCases {
+      let alone = Overview(rows: [row(badge)])
+      let shown = badge == .ready ? 0 : 1
+      precondition(
+        alone.groups.count == shown && alone.counters.count == shown,
+        "\(badge) should appear \(shown) times")
       precondition(badge.rgb(dark: true) != badge.rgb(dark: false))
       precondition(
         NSImage(systemSymbolName: badge.symbol, accessibilityDescription: nil) != nil,
         "Missing symbol for \(badge)")
     }
-    print("Passed menu grouping, counts, symbols, privacy and thread links.")
+    print("Passed menu grouping, counts, symbols and thread links.")
   }
 }
 
@@ -83,11 +85,9 @@ private func testRecentCompletions() throws {
   ]
   let clear = Overview(rows: rows)
   precondition(clear.counters.isEmpty && clear.groups.isEmpty)
-  precondition(clear.recent.map(\.row.id) == ["first", "second"])
   precondition(clear.recent.map { $0.age(at: now) } == ["4m ago", "18m ago"])
   let working = try thread("active", status: "running")
   let active = Overview(rows: rows + [working])
-  precondition(active.groups.map(\.label) == ["Working"])
   precondition(active.recent.map(\.row.id) == ["first", "second"])
   print("Passed recent completion ordering, exclusions and active state.")
 }

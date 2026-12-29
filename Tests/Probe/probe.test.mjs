@@ -22,7 +22,7 @@ test("sidebar badges and exclusions", () => {
 test("malformed data fails without echoing payloads", () => {
   for (const data of [[threads[0], threads[0]], [{ ...threads[0], status: "Private fixture" }]]) {
     const result = offline(data);
-    assert.notEqual(result.status, 0);
+    assert.equal(result.status, 1);
     assert.doesNotMatch(result.stderr + result.stdout, /Private fixture/);
   }
 });

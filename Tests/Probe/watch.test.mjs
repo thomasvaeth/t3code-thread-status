@@ -48,10 +48,11 @@ test("snoozed row wakes without another server message", { timeout: 5000 }, asyn
   await expectBadge("Woke");
 });
 
-test("subscription failures cannot print server details", { timeout: 5000 }, async (t) => {
+test("unreadable data stops the watcher and is not printed", { timeout: 5000 }, async (t) => {
   const { connect, closed } = await watcher(t);
   const { send } = await connect();
-  send({ _tag: "Exit", requestId: "1", exit: { _tag: "Failure", cause: "Private fixture" } });
+  const unreadable = snapshot([{ ...done, status: "Private fixture" }]);
+  send({ _tag: "Chunk", requestId: "1", values: [unreadable] });
   assert.equal((await closed)[0], 1);
 });
 
@@ -125,6 +126,9 @@ test(
     await chunk(update(child));
     await expectBadge("Approval");
     await chunk(update(done));
+    const secret = { ...input.pendingRuntimeRequest, userOnly: true };
+    await chunk(update({ ...child, pendingRuntimeRequest: secret }));
+    await expectBadge("Input");
     await chunk({ kind: "thread.removed", location: "active", threadId: child.id });
     await expectBadge("Done");
     await chunk(update({ ...done, snoozedUntil: "2099-01-01T00:00:00.000Z" }));
