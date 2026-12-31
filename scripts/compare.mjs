@@ -78,14 +78,19 @@ function badge(thread) {
   );
 }
 
-// The app shows a side chat's work on its thread once the thread is Ready. T3 Code doesn't yet:
+// The app shows a side chat's status on its thread once the thread is Ready. T3 Code doesn't yet:
 // https://github.com/pingdotgg/t3code/issues/28659
-const work = { Working: "Working", "Setting up": "Working", Goal: "Working", Waiting: "Waiting" };
+const order = ["Failed", "Limited", "Done", "Working", "Waiting"];
 const sideChats = new Map();
 for (const shell of threads.filter((t) => t.lineage.sideChat)) {
-  const status = work[badge(present(shell))];
+  if (effectiveSnoozed(present(shell), clock)) continue;
+  // A side chat has no row to mark as Woke.
+  const label = badge(present({ ...shell, snoozedUntil: null }));
+  const rank = order.indexOf(["Setting up", "Goal"].includes(label) ? "Working" : label);
+  // Settling a side chat puts its result away, but doesn't stop it.
+  if (shell.settledOverride === "settled" && rank < order.indexOf("Working")) continue;
   const parent = shell.lineage.parentThreadId;
-  if (status && sideChats.get(parent) !== "Working") sideChats.set(parent, status);
+  if (rank >= 0 && rank < (sideChats.get(parent) ?? order.length)) sideChats.set(parent, rank);
 }
 
 let mismatches = 0,
@@ -100,7 +105,7 @@ for (const [index, shell] of threads.entries()) {
     continue;
   visible++;
   const own = badge(thread);
-  const status = own === "Ready" ? (sideChats.get(shell.id) ?? own) : own;
+  const status = own === "Ready" ? (order[sideChats.get(shell.id)] ?? own) : own;
   if (actual.get(shell.id) !== status) {
     console.error("Row", index, "T3 Code:", status, "Swift:", actual.get(shell.id) ?? "hidden");
     mismatches++;

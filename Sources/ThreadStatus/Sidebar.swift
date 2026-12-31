@@ -22,7 +22,7 @@ struct Row: Hashable, Encodable {
   let title: String
   let project: String
   let finishedAt: Date?
-  // Side chats still at work, when they are the only reason the thread isn't Ready.
+  // Side chats behind this status, when they are the only reason the thread isn't Ready.
   var sideChats = 0
 
   // Keep names out of the CLI and JSON exports.
@@ -44,15 +44,15 @@ extension Snapshot {
   func rows(now: Date = .now, names: [String: String] = [:]) -> [Row] {
     let active = threads.filter { $0.archivedAt == nil && $0.deletedAt == nil }
     let requests = childRequests(active)
-    let chats = sideChatWork(active, now: now)
+    let chats = sideChatStatus(active, now: now)
     return active.compactMap { thread in
       guard thread.lineage.listed, thread.settledOverride != "settled",
         let status = thread.badge(now: now, child: requests[thread.id])
       else { return nil }
-      // An unread reply can be acted on now and a side chat can't, so Done comes first.
-      let work = status == .ready ? chats[thread.id] : nil
-      var row = Row(thread: thread, status: work?.status ?? status, projects: names)
-      row.sideChats = work?.count ?? 0
+      // The thread's own status comes first, so its side chats only show once it is Ready.
+      let chat = status == .ready ? chats[thread.id] : nil
+      var row = Row(thread: thread, status: chat?.status ?? status, projects: names)
+      row.sideChats = chat?.count ?? 0
       return row
     }.sorted { $0.id < $1.id }
   }
@@ -99,6 +99,12 @@ extension Shell {
   }
 
   private func unseen(_ time: Date) -> Bool { lastVisitedAt.value.map { time > $0 } ?? true }
+
+  // A thread that was never visited has no reply to come back to.
+  var hasUnreadReply: Bool {
+    latestRunId != nil && status != .cancelled && status != .interrupted && latestRunQuiet != true
+      && lastVisitedAt.value != nil && completion.map(unseen) == true
+  }
 
   func badge(now: Date, child: Badge?) -> Badge? {
     let permission = request == .approval || child == .approval
@@ -161,31 +167,37 @@ extension Shell {
     if woke {
       return .woke
     }
-    if latestRunId != nil, status != .cancelled, status != .interrupted,
-      latestRunQuiet != true, let end = completion,
-      lastVisitedAt.value != nil, unseen(end)
-    {
-      return .done
-    }
-    return .ready
+    return hasUnreadReply ? .done : .ready
   }
 }
 
-// A side chat has no row of its own, so its work shows on the thread it belongs to.
-private func sideChatWork(
+// A side chat has no row of its own, so its status shows on the thread it belongs to.
+private func sideChatStatus(
   _ threads: [Shell], now: Date
 ) -> [String: (status: Badge, count: Int)] {
-  var result = [String: (status: Badge, count: Int)]()
+  // A result can be acted on now and a running side chat can't, so results come first.
+  let results = [Badge.failed, .limited, .done]
+  var chats = [String: [Badge: Int]]()
   for chat in threads where chat.lineage.sideChat == true {
-    guard let parent = chat.lineage.parentThreadId else { continue }
-    let count = (result[parent]?.count ?? 0) + 1
-    switch chat.badge(now: now, child: nil) {
-    case .working, .preparing, .goal: result[parent] = (.working, count)
-    case .waiting: result[parent] = (result[parent]?.status ?? .waiting, count)
-    default: break
-    }
+    guard let parent = chat.lineage.parentThreadId,
+      var badge = chat.badge(now: now, child: nil)
+    else { continue }
+    // A side chat has no row to mark as Woke, so what the snooze put away shows again.
+    if badge == .woke, chat.hasUnreadReply { badge = .done }
+    // Settling a side chat puts its result away, but doesn't stop it.
+    if chat.settledOverride == "settled", results.contains(badge) { continue }
+    chats[parent, default: [:]][badge, default: 0] += 1
   }
-  return result
+  return chats.compactMapValues { counts in
+    for status in results {
+      if let count = counts[status] {
+        return (status, count)
+      }
+    }
+    let working = [Badge.working, .preparing, .goal].reduce(0) { $0 + (counts[$1] ?? 0) }
+    let count = working + (counts[.waiting] ?? 0)
+    return count == 0 ? nil : (working > 0 ? .working : .waiting, count)
+  }
 }
 
 // A running coordinator can answer ordinary child questions. Approvals and user-only requests still

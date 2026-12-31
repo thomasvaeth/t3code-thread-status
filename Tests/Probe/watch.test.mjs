@@ -140,7 +140,7 @@ test(
   },
 );
 
-test("an unread reply comes before a running side chat", { timeout: 5000 }, async (t) => {
+test("a read thread shows its side chat until that is read too", { timeout: 5000 }, async (t) => {
   const { connect, expectBadge } = await watcher(t);
   const { chunk } = await connect();
   const lineage = { sideChat: true, parentThreadId: done.id };
@@ -149,6 +149,9 @@ test("an unread reply comes before a running side chat", { timeout: 5000 }, asyn
   await expectBadge("Done");
   await chunk(update({ ...done, lastVisitedAt: done.latestRunCompletedAt }));
   await expectBadge("Working");
-  await chunk(update({ ...done, id: running.id, lineage }));
+  const finished = { ...done, id: running.id, lineage };
+  await chunk(update(finished));
+  await expectBadge("Done");
+  await chunk(update({ ...finished, lastVisitedAt: finished.latestRunCompletedAt }));
   await expectBadge("Ready");
 });

@@ -43,13 +43,14 @@ private struct ThreadButton: View {
         .lineLimit(1)
         .truncationMode(.tail)
         .frame(maxWidth: .infinity, alignment: .leading)
+        if let label = row.sideChatLabel {
+          Text(label).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize()
+        }
         if showsStatus {
           Text(row.status.rawValue)
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(row.status.tint(scheme))
             .fixedSize()
-        } else if let label = row.sideChatLabel {
-          Text(label).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize()
         }
       }
       .frame(height: Self.height)

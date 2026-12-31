@@ -7,6 +7,7 @@ const question = request("user_input");
 const approval = request("command");
 const live = { status: "running", activityRunStatus: "running", latestRunCompletedAt: null };
 const snooze = { snoozedAt: before, snoozedUntil: future };
+const limit = { status: "failed", lastErrorClass: "usage_limit" };
 const child = (parentThreadId) => ({ parentThreadId, relationshipToParent: "subagent" });
 
 export const threads = [];
@@ -63,7 +64,7 @@ add("action", "Needs you", {
 add("background", "Waiting", { pendingBackgroundTasks: [{ kind: "subagent" }] });
 add("failed", "Failed", { status: "failed" });
 add("failure-seen", "Ready", { status: "failed", lastVisitedAt: later });
-add("limit", "Limited", { status: "failed", lastErrorClass: "usage_limit" });
+add("limit", "Limited", limit);
 add("settled", null, { settledOverride: "settled" });
 add("archived", null, { archivedAt: end });
 add("deleted", null, { deletedAt: end });
@@ -78,11 +79,22 @@ add("side", null, {
   lineage: { sideChat: true, parentThreadId: "side-parent" },
   pendingRuntimeRequest: question,
 });
-add("side-waits", "Waiting", { lastVisitedAt: later });
-add("side-waiting", null, {
-  lineage: { sideChat: true, parentThreadId: "side-waits" },
-  pendingBackgroundTasks: [{ kind: "subagent" }],
-});
+// These threads were read, so only their side chats can show. `{}` is one with an unread reply.
+for (const [id, status, ...chats] of [
+  ["side-failed", "Failed", {}, { status: "failed" }],
+  ["side-limited", "Limited", {}, limit],
+  ["side-done", "Done", live, {}],
+  ["side-waiting", "Waiting", { pendingBackgroundTasks: [{ kind: "subagent" }] }],
+  ["side-snoozed", "Ready", { ...live, ...snooze }, { ...limit, ...snooze, snoozedAt: later }],
+  ["side-woke", "Done", { ...snooze, snoozedUntil: later }],
+  ["side-settled", "Ready", { settledOverride: "settled" }],
+  ["side-settled-live", "Working", { ...live, settledOverride: "settled" }],
+]) {
+  add(id, status, { lastVisitedAt: later });
+  for (const [index, chat] of chats.entries()) {
+    add(`${id}-${index}`, null, { ...chat, lineage: { sideChat: true, parentThreadId: id } });
+  }
+}
 add("coordinator", "Working", { ...live, latestRunRequestedAt: later });
 add("ask-parent", null, {
   ...live,

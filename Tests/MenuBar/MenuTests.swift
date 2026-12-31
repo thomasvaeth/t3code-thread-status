@@ -93,14 +93,18 @@ private func testRecentCompletions() throws {
 }
 
 private func testSideChats() throws {
-  // A thread that finished and was read, with two side chats of which some still run.
-  func overview(running: Int) throws -> Overview {
+  enum Chat: String { case running, failed, unread, read }
+
+  // A thread that finished and was read, with two side chats.
+  func overview(_ states: Chat...) throws -> Overview {
     let date = "2026-01-01T00:00:00Z"
-    let chats = (0..<2).map { index in
-      """
-      {"id":"chat-\(index)","lineage":{"sideChat":true,"parentThreadId":"thread"},
-      "status":"\(index < running ? "running" : "completed")","latestRunId":"r","updatedAt":"\(date)"}
-      """
+    let chats = states.enumerated().map { index, state in
+      let status = state == .running || state == .failed ? state.rawValue : "completed"
+      let visit = state == .read ? date : "2025-01-01T00:00:00Z"
+      return """
+        {"id":"chat-\(index)","lineage":{"sideChat":true,"parentThreadId":"thread"},
+        "status":"\(status)","latestRunId":"r","updatedAt":"\(date)","lastVisitedAt":"\(visit)"}
+        """
     }
     let data = Data(
       """
@@ -111,12 +115,18 @@ private func testSideChats() throws {
     return Overview(rows: try Snapshot.decode(data).rows())
   }
 
-  let ended = try overview(running: 0)
-  precondition(ended.groups.isEmpty && ended.recent.map(\.row.id) == ["thread"])
-  for (running, label) in [(1, "Side chat"), (2, "2 side chats")] {
-    let busy = try overview(running: running)
-    precondition(busy.groups.map(\.label) == ["Working"] && busy.recent.isEmpty)
-    precondition(busy.groups[0].rows.map(\.sideChatLabel) == [label])
+  let read = try overview(.read, .read)
+  precondition(read.groups.isEmpty && read.recent.map(\.row.id) == ["thread"])
+  for (first, second, group, label) in [
+    (Chat.running, Chat.read, "Working", "Side chat"),
+    (.running, .running, "Working", "2 side chats"),
+    (.running, .unread, "Done", "Side chat"),
+    (.unread, .unread, "Done", "2 side chats"),
+    (.unread, .failed, "Needs attention", "Side chat"),
+  ] {
+    let shown = try overview(first, second)
+    precondition(shown.groups.map(\.label) == [group] && shown.recent.isEmpty)
+    precondition(shown.groups[0].rows.map(\.sideChatLabel) == [label])
   }
   print("Passed side chat labels and their place among finished threads.")
 }
